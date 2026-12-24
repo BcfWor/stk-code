@@ -40,6 +40,7 @@ bool AddTimeCommand::execute(nnwcli::CommandExecutorContext* const ctx, void* co
 
     if (first_arg == "status")
     {
+	    CMD_VOTABLE(data, false);
         parser->parse_finish();
         
         ServerLobby* const lobby = stk_c->get_lobby();
@@ -58,23 +59,11 @@ bool AddTimeCommand::execute(nnwcli::CommandExecutorContext* const ctx, void* co
         ctx->flush();
         return true;
     }
+    parser->reset_pos();
+    parser->reset_argument_pos();
 
     unsigned short amount_sec = 0;
-    try
-    {
-	    int parsed = std::stoi(first_arg);
-	    if (parsed < 0)
-		    throw std::out_of_range("negative");
-	    amount_sec = static_cast<unsigned short>(parsed);
-    }
-    catch (const std::exception& e)
-    {
-	    CMD_VOTABLE(data, false);
-	    *ctx << "Invalid value. Use a number between 1 and 3600 or 'status'.";
-	    ctx->flush();
-	    return false;
-    }
-
+    parser->parse_unsigned_shortint(amount_sec);
     parser->parse_finish();
 
     if (amount_sec < 1 || (amount_sec > 3600 &&
