@@ -72,6 +72,7 @@ class ServerLobby : public LobbyProtocol
     friend class MuteCommand;
     friend class UnmuteCommand;
     friend class ListmuteCommand;
+    friend class PrivateMessageCommand;
     friend class ListServerAddonCommand;
     friend class ServerHasAddonCommand;
     friend class ScanServersCommand; // asynchronous chat command

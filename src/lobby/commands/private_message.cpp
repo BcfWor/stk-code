@@ -56,6 +56,7 @@ bool PrivateMessageCommand::execute(nnwcli::CommandExecutorContext* const ctx, v
     }
 
     STKCommandContext* recipient_ctx;
+    std::shared_ptr<STKPeer> recipient_peer;
 
     const std::string recipient_lowercase = StringUtils::toLowerCase(recipient);
     const bool recipient_console =  recipient_lowercase == "@server" || recipient_lowercase == "@console" ||
@@ -63,15 +64,15 @@ bool PrivateMessageCommand::execute(nnwcli::CommandExecutorContext* const ctx, v
 
     if (!recipient_console)
     {
-        STKPeer* const target = STKHost::get()->findPeerByName(
-            StringUtils::utf8ToWide(recipient), true/*ignoreCase*/, true/*onlyPrefix*/).get();
-        if (!target)
+        recipient_peer = STKHost::get()->findPeerByName(
+            StringUtils::utf8ToWide(recipient), true/*ignoreCase*/, true/*onlyPrefix*/);
+        if (!recipient_peer)
         {
             ctx->write("Recipient is not online.");
             ctx->flush();
             return false;
         }
-        recipient_ctx = target->getCommandContext().get();
+        recipient_ctx = recipient_peer->getCommandContext().get();
         if (!recipient_ctx) return false;
     }
     else
@@ -85,6 +86,22 @@ bool PrivateMessageCommand::execute(nnwcli::CommandExecutorContext* const ctx, v
         ctx->write(message);
         ctx->flush();
         return true;
+    }
+
+    if (recipient_peer && stk_ctx->get_peer())
+    {
+        const std::weak_ptr<STKPeer> recipient_wkptr = recipient_peer;
+        const auto mute_it = lobby->m_peers_muted_players.find(recipient_wkptr);
+        if (mute_it != lobby->m_peers_muted_players.end())
+        {
+            const std::string sender_name = StringUtils::toLowerCase(
+                stk_ctx->getProfileName());
+            for (const core::stringw& muted_name : mute_it->second)
+            {
+                const std::string muted_prefix = StringUtils::toLowerCase(
+                    StringUtils::wideToUtf8(muted_name));
+          }
+        }
     }
 
     // To send messages to the peer we can utilize STKCommandContext the same way.
