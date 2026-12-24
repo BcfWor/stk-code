@@ -7322,6 +7322,8 @@ void ServerLobby::applyTeamSelection(bool select_option_a)
 void ServerLobby::checkRPSTimeouts()
 {
     uint64_t current_time = StkTime::getMonoTimeMs();
+    const ServerState state = m_state.load();
+    const bool server_in_active_game = state != WAITING_FOR_START_GAME;
     for (auto it = m_rps_challenges.begin(); it != m_rps_challenges.end(); )
     {
         std::shared_ptr<STKPeer> challenger_peer = NULL;
@@ -7335,9 +7337,9 @@ void ServerLobby::checkRPSTimeouts()
             if (challenger_peer && challenged_peer)
                 break;
         }
-        const bool challenger_in_game = challenger_peer &&
+        const bool challenger_in_game = server_in_active_game &&
             !challenger_peer->isWaitingForGame();
-        const bool challenged_in_game = challenged_peer &&
+        const bool challenged_in_game = server_in_active_game &&
             !challenged_peer->isWaitingForGame();
         if (challenger_in_game || challenged_in_game)
         {

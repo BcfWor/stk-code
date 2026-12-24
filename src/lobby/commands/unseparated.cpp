@@ -30,9 +30,10 @@
 #include <parser/argline_parser.hpp>
 #include <string>
 
-static bool isPeerInActiveGame(const STKPeer* peer)
+static bool isPeerInActiveGame(const STKPeer* peer,
+	                       const bool server_in_active_game)
 {
-    return peer && !peer->isWaitingForGame();
+	return peer && server_in_active_game && !peer->isWaitingForGame();
 }
 
 bool RPSCommand::execute(nnwcli::CommandExecutorContext* const ctx, void* const data)
@@ -52,8 +53,9 @@ bool RPSCommand::execute(nnwcli::CommandExecutorContext* const ctx, void* const 
 
     ServerLobby* const lobby = stk_ctx->get_lobby();
     STKPeer* const peer = stk_ctx->get_peer();
-
-    if (isPeerInActiveGame(peer))
+    const ServerLobby::ServerState state = lobby->getCurrentState();
+    const bool server_in_active_game = state != ServerLobby::WAITING_FOR_START_GAME;
+   if (isPeerInActiveGame(peer, server_in_active_game))
     {
         ctx->write("You can't use Rock Paper Scissors while in a game.");
         ctx->flush();
@@ -179,7 +181,7 @@ bool RPSCommand::execute(nnwcli::CommandExecutorContext* const ctx, void* const 
         return false;
     }
 
-    if (isPeerInActiveGame(target_peer.get()))
+    if (isPeerInActiveGame(target_peer.get(), server_in_active_game))
     {
         ctx->nprintf("%s is in a game and can't be challenged.", 512, target_name.c_str());
         ctx->flush();
@@ -203,7 +205,8 @@ bool RPSCommand::execute(nnwcli::CommandExecutorContext* const ctx, void* const 
     challenge.challenged_id = target_id;
     challenge.challenger_name = player_name;
     challenge.challenged_name = target_name;
-    challenge.timeout = StkTime::getMonoTimeMs() + 20000; // 20 seconds to choose
+    challenge.timeout = StkTime::getMonoTimeMs
+	    () + 20000; // 20 seconds to choose
     challenge.accepted = true; // Auto-accept challenges
 
     lobby->m_rps_challenges.push_back(challenge);
